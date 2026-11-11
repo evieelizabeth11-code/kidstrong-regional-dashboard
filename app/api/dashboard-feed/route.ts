@@ -16,6 +16,12 @@ const LATEST_HEALTH_DATE_COLUMN = 40;
 const SNAPSHOT_PAYLOAD_COLUMN = 18;
 const SNAPSHOT_PEOPLE_COLUMN = 26;
 const MTD_CALL_PEOPLE_COLUMN = 36;
+const SIGNUPS_COLUMN = 8;
+const TRIAL_SIGNUPS_COLUMN = 13;
+const NON_TRIAL_SIGNUPS_COLUMN = 14;
+const OFFICIAL_SCHEDULED_COLUMN = 28;
+const OFFICIAL_ATTENDED_COLUMN = 29;
+const OFFICIAL_CLOSED_COLUMN = 30;
 
 const readCell = (value = "") => value.replace(/^"|"$/g, "").trim();
 
@@ -101,6 +107,58 @@ const mergeNewestCenterRows = (feeds: string[]) => {
   return [header, ...mergedRows].join("\n");
 };
 
+type ApprovedScorecardRow = {
+  center: string;
+  salesMtd: number;
+  trialsExpected: number;
+  trialsAttended: number;
+  salesFromTrial: number;
+  salesNoTrial: number;
+};
+
+const overlayApprovedScorecard = async (csv: string) => {
+  const webhookUrl = process.env.SCORECARD_WEBHOOK_URL;
+  const secret = process.env.SCORECARD_WEBHOOK_SECRET;
+  if (!webhookUrl || !secret) return csv;
+
+  const rows = csv.trim().split(/\r?\n/).filter(Boolean);
+  const dataRows = rows.slice(1).map((row) => row.split(","));
+  const reportDate = dataRows
+    .map((values) => readCell(values[REPORT_DATE_COLUMN]))
+    .filter((value) => /^20\d{2}-\d{2}-\d{2}$/.test(value))
+    .sort()
+    .at(-1);
+  if (!reportDate) return csv;
+
+  try {
+    const response = await fetch(webhookUrl, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "month-closeout-preview", reportDate, secret }),
+      cache: "no-store",
+      redirect: "follow",
+    });
+    if (!response.ok) return csv;
+    const result = await response.json() as { ok?: boolean; finalScorecard?: ApprovedScorecardRow[] };
+    if (!result.ok || !Array.isArray(result.finalScorecard)) return csv;
+
+    const approvedByCenter = new Map(result.finalScorecard.map((row) => [row.center, row]));
+    dataRows.forEach((values) => {
+      const approved = approvedByCenter.get(readCell(values[0]));
+      if (!approved || readCell(values[REPORT_DATE_COLUMN]) !== reportDate) return;
+      values[SIGNUPS_COLUMN] = String(approved.salesMtd);
+      values[TRIAL_SIGNUPS_COLUMN] = String(approved.salesFromTrial);
+      values[NON_TRIAL_SIGNUPS_COLUMN] = String(approved.salesNoTrial);
+      values[OFFICIAL_SCHEDULED_COLUMN] = String(approved.trialsExpected);
+      values[OFFICIAL_ATTENDED_COLUMN] = String(approved.trialsAttended);
+      values[OFFICIAL_CLOSED_COLUMN] = String(approved.salesFromTrial);
+    });
+    return [rows[0], ...dataRows.map((values) => values.join(","))].join("\n");
+  } catch {
+    return csv;
+  }
+};
+
 const fetchPublishedFeed = async () => {
   const upstream = await fetch(`${PUBLISHED_FEED_URL}&t=${Date.now()}-${Math.random()}`, {
     cache: "no-store",
@@ -121,7 +179,7 @@ export async function GET() {
       fetchPublishedFeed(),
       fetchPublishedFeed(),
     ]);
-    const latestFeed = mergeNewestCenterRows(feeds);
+    const latestFeed = await overlayApprovedScorecard(mergeNewestCenterRows(feeds));
 
     return new NextResponse(latestFeed, {
       headers: {
