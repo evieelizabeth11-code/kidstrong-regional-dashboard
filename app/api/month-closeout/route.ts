@@ -1,8 +1,6 @@
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const PUBLISHED_FEED_URL =
-  "https://docs.google.com/spreadsheets/d/e/2PACX-1vStYm8FUld375ztzjfoQxGkA6o9h7YW4GAYM_xSLPB4Q78WQn-MoDr1RHbh7e3dPt1VrtBa-p3ptZi2/pub?gid=300000006&single=true&output=csv";
 const EXPECTED_CENTERS = ["Brick", "Mount Laurel", "Turnersville", "Voorhees"];
 
 function safeEqual(left: string, right: string) {
@@ -27,8 +25,8 @@ function parseCsvLine(row: string) {
   return values;
 }
 
-async function currentFeed() {
-  const upstream = await fetch(`${PUBLISHED_FEED_URL}&closeout=${Date.now()}`, { cache: "no-store" });
+async function currentFeed(requestUrl: string) {
+  const upstream = await fetch(new URL(`/api/live-data?closeout=${Date.now()}`, requestUrl), { cache: "no-store" });
   if (!upstream.ok) throw new Error("The live Google Sheet feed is unavailable.");
   const rows = (await upstream.text()).trim().split(/\r?\n/).slice(1).map(parseCsvLine);
   const centers = EXPECTED_CENTERS.map((center) => rows.find((row) => row[0] === center));
@@ -91,7 +89,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const feed = await currentFeed();
+    const feed = await currentFeed(request.url);
     const webhookUrl = process.env.SCORECARD_WEBHOOK_URL ?? "";
     const secret = process.env.SCORECARD_WEBHOOK_SECRET ?? "";
     if (!webhookUrl || !secret) throw new Error("The private Google connection is not configured.");

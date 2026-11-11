@@ -1,8 +1,6 @@
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const PUBLISHED_FEED_URL =
-  "https://docs.google.com/spreadsheets/d/e/2PACX-1vStYm8FUld375ztzjfoQxGkA6o9h7YW4GAYM_xSLPB4Q78WQn-MoDr1RHbh7e3dPt1VrtBa-p3ptZi2/pub?gid=300000006&single=true&output=csv";
 const EXPECTED_CENTERS = ["Brick", "Mount Laurel", "Turnersville", "Voorhees"];
 
 function safeEqual(left: string, right: string) {
@@ -30,7 +28,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const upstream = await fetch(`${PUBLISHED_FEED_URL}&reconcile=${Date.now()}`, {
+    const upstream = await fetch(new URL(`/api/live-data?reconcile=${Date.now()}`, request.url), {
       cache: "no-store",
       headers: { "User-Agent": "KidStrong Regional Dashboard Reconciliation" },
     });
