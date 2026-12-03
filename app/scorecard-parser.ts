@@ -22,7 +22,6 @@ export function parseScorecardText(rawText: string): ScorecardRow[] {
   for (const row of rows) {
     if (row.activePayingMembers < 100 || row.activePayingMembers > 2000) throw new Error(`${row.center}'s APM looks invalid.`);
     if (row.churnRate < 0 || row.churnRate > 100 || row.showRate < 0 || row.showRate > 100) throw new Error(`${row.center}'s percentage values look invalid.`);
-    if (row.salesFromTrial > row.trialsAttended) throw new Error(`${row.center} has more trial signs than attended trials.`);
     if (row.salesFromTrial + row.salesNoTrial > row.salesMtd) throw new Error(`${row.center}'s signup totals do not reconcile.`);
     if (row.trialsExpected > 0 && Math.abs(row.trialsAttended / row.trialsExpected * 100 - row.showRate) > 0.8) throw new Error(`${row.center}'s show rate does not reconcile with attended trials.`);
   }

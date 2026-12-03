@@ -187,6 +187,11 @@ export default function ScorecardUploader() {
           <input aria-label={`${row.center} non-trial signs`} type="number" value={row.salesNoTrial} onChange={(event) => updateValue(index, "salesNoTrial", event.target.value)} />
         </div>)}
       </div>
+      {preview.rows.filter((row) => row.salesFromTrial > row.trialsAttended).map((row) => (
+        <p className="admin-message" role="status" key={row.center}>
+          {row.center} reports {row.salesFromTrial} trial sign-ups and {row.trialsAttended} attended trials. Check both values against the PDF before approving.
+        </p>
+      ))}
       <div className="pending-rule"><b>✓</b><div><strong>Pending drops remain protected</strong><span>Scorecard pending drops were read for comparison but will not overwrite Membership Health.</span></div></div>
       <button className="primary-admin-button approve" disabled={busy || complete} onClick={approve}>{complete ? "Dashboard updated ✓" : busy ? "Updating dashboard…" : "Approve & update dashboard →"}</button>
     </div>}
