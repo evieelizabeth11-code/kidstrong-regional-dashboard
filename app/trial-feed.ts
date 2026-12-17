@@ -24,16 +24,27 @@ const timeValue = (time: string) => {
   return hour * 60 + Number(match[2]);
 };
 
-const parseClasses = (payload = "") =>
-  payload.split(";").map((entry) => {
-    const [day, time, scheduled, showed, closed] = entry.split("|");
-    return { day, time, scheduled: Number(scheduled), showed: Number(showed), closed: Number(closed) };
-  }).filter((row) => dayOrder.includes(row.day)
-      && /^\d{1,2}:\d{2}\s+(AM|PM)$/.test(row.time)
-      && Number.isFinite(row.scheduled)
-      && Number.isFinite(row.showed)
-      && Number.isFinite(row.closed))
-    .sort((a, b) => dayOrder.indexOf(a.day) - dayOrder.indexOf(b.day) || timeValue(a.time) - timeValue(b.time));
+const parseClasses = (payload = "") => {
+  const slots = new Map<string, CenterReport["classes"][number]>();
+  for (const entry of payload.split(";")) {
+    const [day, rawTime, scheduled, showed, closed] = entry.split("|");
+    const match = rawTime?.trim().match(/^(\d{1,2})[:;]?(\d{2})\s*(AM|PM)$/i);
+    if (!dayOrder.includes(day) || !match) continue;
+    const hour = Number(match[1]);
+    const minute = Number(match[2]);
+    const counts = [scheduled, showed, closed].map(Number);
+    if (hour < 1 || hour > 12 || minute > 59 || counts.some((n) => !Number.isFinite(n))) continue;
+    const time = `${hour}:${match[2]} ${match[3].toUpperCase()}`;
+    const key = `${day}|${time}`;
+    const slot = slots.get(key) ?? { day, time, scheduled: 0, showed: 0, closed: 0 };
+    slot.scheduled += counts[0];
+    slot.showed += counts[1];
+    slot.closed += counts[2];
+    slots.set(key, slot);
+  }
+  return [...slots.values()].sort((a, b) =>
+    dayOrder.indexOf(a.day) - dayOrder.indexOf(b.day) || timeValue(a.time) - timeValue(b.time));
+};
 
 export function mergeOfficialTrialFeed(base: CenterReport[], rows: string[]) {
   const live = new Map(
