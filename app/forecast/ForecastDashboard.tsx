@@ -165,6 +165,17 @@ export default function ForecastDashboard({ centerId }: { centerId?: string }) {
         </nav>}
       </section>
 
+      <details className="forecast-center-card">
+        <summary><strong>How many trials do we need to book per day?</strong></summary>
+        <ol>
+          <li><strong>Projected month-end APM with zero new sales</strong> = current active paying members − pending drops + holds returning − holds starting.</li>
+          <li><strong>Sign-ups needed</strong> = target month-end APM − projected APM with zero new sales. Use zero if you’re already at or above target.</li>
+          <li><strong>Sign-ups per day</strong> = sign-ups needed ÷ remaining working days.</li>
+          <li><strong>Trials to book per day</strong> = sign-ups per day ÷ close rate ÷ show rate. Use the rates as decimals and round up at the end. Both rates must be above zero.</li>
+        </ol>
+        <p><strong>Example:</strong> 500 active paying members − 15 pending drops + 5 net hold returns = 490 projected APM. To reach 550, you need 60 sign-ups. Over 30 working days, that’s 2 sign-ups a day. At a 70% close rate and a 70% show rate, 2 ÷ 0.70 ÷ 0.70 = 4.08, so aim to <strong>book 5 trials per day</strong>.</p>
+      </details>
+
       {!centerId && <section className="forecast-regional-strip" aria-label="Regional forecast summary">
         <article><small>REGIONAL APM</small><strong>{regionalApm.toLocaleString()}</strong><span>active paying members today</span></article>
         <article className={projectedRegionalApm >= regionalApm ? "growing" : "declining"}><small>NEXT PAYOUT-DATE APM</small><strong>{Math.round(projectedRegionalApm).toLocaleString()}</strong><span>projected across four centers</span></article>
